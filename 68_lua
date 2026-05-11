@@ -1,0 +1,97 @@
+-- [[ MM2 KEYLESS AUTO-SCRIPT CORE ]]
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/Steven9209/Venyx-UI-Library/main/source"))()
+local Window = Library.new("MM2 | Keyless v1.0", 5013109572)
+
+-- [[ SETTINGS & VARIABLES ]]
+local lp = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local _G = _G or {}
+_G.AutoShoot = false
+_G.ESP = false
+
+-- [[ TABS ]]
+local Main = Window:AddPage("Main", 5012544693)
+local Visuals = Window:AddPage("Visuals", 5012544693)
+local Combat = Main:AddSection("Combat")
+
+-- [[ COMBAT LOGIC: TAP SHOOT / AUTO SHOOT ]]
+Combat:AddToggle("Auto Shoot Murderer", false, function(value)
+    _G.AutoShoot = value
+end)
+
+-- [[ THE "DEEP" TAP SHOOT CORE ]]
+RunService.RenderStepped:Connect(function()
+    if _G.AutoShoot then
+        local char = lp.Character
+        local gun = char and (char:FindFirstChild("Gun") or lp.Backpack:FindFirstChild("Gun"))
+        
+        if gun then
+            for _, v in pairs(game.Players:GetPlayers()) do
+                if v ~= lp and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                    -- Detection kung Murderer
+                    if v.Backpack:FindFirstChild("Knife") or v.Character:FindFirstChild("Knife") then
+                        local hrp = v.Character.HumanoidRootPart
+                        local shootRemote = gun:FindFirstChild("Shoot") or gun:FindFirstChildOfClass("RemoteEvent")
+                        
+                        if shootRemote then
+                            -- Auto-Equip
+                            lp.Character.Humanoid:EquipTool(gun)
+                            
+                            -- Basic Prediction Logic
+                            local pred = hrp.Position + (hrp.Velocity * 0.15)
+                            
+                            -- Remote Call
+                            shootRemote:FireServer(pred, hrp)
+                            gun:Activate()
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- [[ VISUALS: ESP SECTION ]]
+local ESPSection = Visuals:AddSection("ESP Settings")
+
+ESPSection:AddToggle("Master ESP", false, function(value)
+    _G.ESP = value
+end)
+
+RunService.RenderStepped:Connect(function()
+    for _, v in pairs(game.Players:GetPlayers()) do
+        if v ~= lp and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+            local highlight = v.Character:FindFirstChild("Highlight")
+            
+            if _G.ESP then
+                if not highlight then
+                    highlight = Instance.new("Highlight", v.Character)
+                end
+                
+                -- Color Logic based on Roles
+                if v.Backpack:FindFirstChild("Knife") or v.Character:FindFirstChild("Knife") then
+                    highlight.FillColor = Color3.fromRGB(255, 0, 0) -- Red
+                elseif v.Backpack:FindFirstChild("Gun") or v.Character:FindFirstChild("Gun") then
+                    highlight.FillColor = Color3.fromRGB(0, 0, 255) -- Blue
+                else
+                    highlight.FillColor = Color3.fromRGB(255, 255, 255) -- White
+                end
+            else
+                if highlight then highlight:Destroy() end
+            end
+        end
+    end
+end)
+
+-- [[ LOCAL PLAYER SECTION ]]
+local PlayerTab = Main:AddSection("Player")
+
+PlayerTab:AddSlider("Walkspeed", 16, 16, 100, function(v)
+    lp.Character.Humanoid.WalkSpeed = v
+end)
+
+PlayerTab:AddSlider("JumpPower", 50, 50, 200, function(v)
+    lp.Character.Humanoid.JumpPower = v
+end)
+
+print("MM2 Keyless Loaded Successfully!")
